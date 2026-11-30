@@ -278,7 +278,7 @@ def _tela_contratacao(
         # Renovação: o atendido é o do plano anterior, fixo; o POST ainda confere o dono pelo paciente_id
         "pacientes": [renovacao.paciente] if renovacao else paciente_service.listar_do_cliente(db, usuario.id),
         "pedir_cpf": cliente_service.obter_cliente(db, usuario).cpf is None,
-        "livres": plano_service.disponibilidade_semanal(db, profissional.usuario.id, duracao, agora_local()),
+        "livres": plano_service.disponibilidade_semanal(db, profissional.usuario.id, duracao, agora_local()), # verificar os horários disponíveis no banco
         "dias_uteis": DIAS_UTEIS,
         "horarios": HORARIOS_ATENDIMENTO,
         "dados": {**dados, "duracao": duracao},
@@ -289,7 +289,7 @@ def _tela_contratacao(
     return templates.TemplateResponse(request, TEMPLATE_CONTRATAR, contexto, status_code=status_code)
 
 
-@router.get("/contratar/{funcionario_id}")
+@router.get("/contratar/{funcionario_id}") #função que não monta diretamente todo o html, apenas recebe a solicitação e o _tela_contratação é quem prepara a tela
 def contratar_form(
     request: Request,
     funcionario_id: int,
@@ -301,7 +301,7 @@ def contratar_form(
     usuario: Usuario = Depends(somente_cliente),
     db: Session = Depends(get_db),
 ):
-    profissional = _profissional_ativo_ou_404(db, funcionario_id)
+    profissional = _profissional_ativo_ou_404(db, funcionario_id) #contém um objeto com os dados do profissional, usuário e especialidade
     atendido = _atendido_da_url(request, db, usuario)
     dados = {
         "paciente_id": paciente_id or (str(atendido.id) if atendido else ""), "frequencia_semanal": frequencia_semanal,
@@ -386,7 +386,7 @@ def _paciente_do_formulario(db: Session, paciente_id: str, usuario: Usuario):
 
 
 @router.post("/contratar/{funcionario_id}")
-def contratar_resumo(
+def contratar_resumo( # é o que monta a página de revisão após selecionar os detelhes do plano
     request: Request,
     funcionario_id: int,
     paciente_id: Annotated[str, Form()] = "",

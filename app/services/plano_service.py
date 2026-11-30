@@ -184,10 +184,10 @@ def simular_sessoes(
 ) -> SimulacaoSessoes:
     dias = _validar_agenda(dias_semana, frequencia_semanal, horario, duracao)
 
-    limite = agora + ANTECEDENCIA_PRIMEIRA_SESSAO  # RN10
-    primeiro = next(d for d in _datas_dos_dias(limite.date(), dias) if datetime.combine(d, horario) >= limite)
+    limite = agora + ANTECEDENCIA_PRIMEIRA_SESSAO  # RN10 calcula a data e hora mínimas permitidas para a primeira sessão
+    primeiro = next(d for d in _datas_dos_dias(limite.date(), dias) if datetime.combine(d, horario) >= limite) # encontre a primeira data selecionada cujo horário não seja anterior ao limite
     fim_janela = primeiro + JANELA_POR_DURACAO[duracao]  # exclusivo
-    quantidade = sum(1 for _ in _datas_ate(primeiro, fim_janela, dias))
+    quantidade = sum(1 for _ in _datas_ate(primeiro, fim_janela, dias)) # conta quantas ocorrências dos dias selecionados existem dentro da janela (exemplo, se forem selecionadas segundas e quartas durante uma janela mensal, o sistema conta quantas segundas e quartas existem nesse período)
 
     sessoes: list[datetime] = []
     pulados: list[date] = []
@@ -286,11 +286,11 @@ def disponibilidade_semanal(db: Session, funcionario_id: int, duracao: str, agor
     todas = [sessao for sessoes in simulacoes.values() for sessao in sessoes]
     ocupados = buscar_horarios_ocupados(db, funcionario_id, min(todas), max(todas), agora)
 
-    livres: dict[int, list[int]] = {dia: [] for dia in DIAS_UTEIS}
-    for (dia, hora), sessoes in simulacoes.items():
+    livres: dict[int, list[int]] = {dia: [] for dia in DIAS_UTEIS} # cria um dicionário com todos os dias utéis, inicialmente com as listas vazias
+    for (dia, hora), sessoes in simulacoes.items(): # percorre cada combinação de dia e horário e para cada um verifica se as sessões simuladas entram em conflito com alguma sessão já existente
         if not comparar_conflitos(sessoes, ocupados):
             livres[dia].append(hora)
-    return livres
+    return livres # devolve a lista com os horários disponíveis
 
 
 def buscar_funcionario_ativo(db: Session, funcionario_id: int) -> Funcionario:

@@ -230,7 +230,7 @@ def preparar_resumo(
         erros["celulas"] = str(exc)
 
     simulacao = None
-    if not {"frequencia_semanal", "duracao", "celulas"} & erros.keys():
+    if not {"frequencia_semanal", "duracao", "celulas"} & erros.keys(): # Verifica se algum desses três campos está presente no dicionário de erros
         try:
             simulacao = plano_service.simular_plano(
                 db, funcionario_id, dias, horario, frequencia_semanal, duracao, agora
@@ -330,7 +330,7 @@ def confirmar_plano(
 ) -> tuple[Plano, bool]:
     plano_service.remover_planos_vencidos(db, agora)
     try:
-        plano_service.travar_agenda(db, funcionario_id)
+        plano_service.travar_agenda(db, funcionario_id) # with_for_update() solicita um bloqueio de linha no banco de dados, oq permite serializar confirmações simultâneas para o msm profissional
         existente = _plano_reenviado(db, paciente, funcionario_id, celulas, frequencia, duracao, agora)
         if existente is not None:
             db.rollback()
